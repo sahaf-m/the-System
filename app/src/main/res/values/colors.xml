@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="bank_navy">#FF0B1F3A</color>
+    <color name="bank_navy_light">#FF16325C</color>
+    <color name="bank_emerald">#FF0E9F6E</color>
+    <color name="bank_surface">#FFF4F7FB</color>
+    <color name="black">#FF000000</color>
+    <color name="white">#FFFFFFFF</color>
+</resources>

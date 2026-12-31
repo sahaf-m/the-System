@@ -1,0 +1,21 @@
+<resources>
+    <string name="app_name">TrustQueue</string>
+    <string name="tagline">Smart Banking Queue System</string>
+    <string name="auth_subtitle">Skip the line. Track your turn in real time across every branch.</string>
+    <string name="demo_accounts_notice">Evaluation Accounts (PBKDF2 Verified)</string>
+    <string name="nav_home">Home</string>
+    <string name="nav_ticket">Ticket</string>
+    <string name="nav_history">History</string>
+    <string name="nav_alerts">Alerts</string>
+    <string name="nav_desk">Desk</string>
+    <string name="nav_queue">Queue</string>
+    <string name="nav_stats">Stats</string>
+    <string name="nav_overview">Overview</string>
+    <string name="nav_ops">Operations</string>
+    <string name="nav_analytics">Analytics</string>
+    <string name="nav_policies">Policies</string>
+    <string name="error_invalid_email">Please enter a valid email address.</string>
+    <string name="error_invalid_password">Password must be at least 6 characters.</string>
+    <string name="error_invalid_name">Please enter your full name.</string>
+    <string name="error_invalid_phone">Please enter a valid phone number.</string>
+</resources>

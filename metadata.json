@@ -1,0 +1,6 @@
+{
+  "name": "TrustQueue",
+  "description": "Smart Banking Queue Management System with digital tickets, priority scheduling, teller desk console, and admin analytics.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
