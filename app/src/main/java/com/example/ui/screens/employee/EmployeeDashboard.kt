@@ -116,6 +116,7 @@ fun EmployeeDashboardScreen(
 
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
         val useRail = maxWidth >= 600.dp
+        val isDesktop = maxWidth >= 840.dp
 
         Scaffold(
             topBar = {
@@ -203,16 +204,36 @@ fun EmployeeDashboardScreen(
                         modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
                     )
                     when (selectedTab) {
-                        0 -> TellerDeskTab(
-                            state = state,
-                            onSetStatus = onSetStatus,
-                            onCallNext = onCallNext,
-                            onStartServing = onStartServing,
-                            onRecall = onRecall,
-                            onOpenComplete = { showCompleteDialog = true },
-                            onSkip = onSkip,
-                            onOpenTransfer = { showTransferDialog = true }
-                        )
+                        0 -> if (isDesktop) {
+                            Row(modifier = Modifier.fillMaxSize()) {
+                                Box(modifier = Modifier.weight(1.1f).fillMaxHeight()) {
+                                    TellerDeskTab(
+                                        state = state,
+                                        onSetStatus = onSetStatus,
+                                        onCallNext = onCallNext,
+                                        onStartServing = onStartServing,
+                                        onRecall = onRecall,
+                                        onOpenComplete = { showCompleteDialog = true },
+                                        onSkip = onSkip,
+                                        onOpenTransfer = { showTransferDialog = true }
+                                    )
+                                }
+                                Box(modifier = Modifier.weight(0.9f).fillMaxHeight()) {
+                                    TellerQueueListTab(state = state)
+                                }
+                            }
+                        } else {
+                            TellerDeskTab(
+                                state = state,
+                                onSetStatus = onSetStatus,
+                                onCallNext = onCallNext,
+                                onStartServing = onStartServing,
+                                onRecall = onRecall,
+                                onOpenComplete = { showCompleteDialog = true },
+                                onSkip = onSkip,
+                                onOpenTransfer = { showTransferDialog = true }
+                            )
+                        }
                         1 -> TellerQueueListTab(state = state)
                         2 -> TellerStatsTab(state = state)
                     }

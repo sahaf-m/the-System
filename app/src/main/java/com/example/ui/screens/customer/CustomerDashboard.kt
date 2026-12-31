@@ -139,6 +139,7 @@ fun CustomerDashboardScreen(
 
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
         val useRail = maxWidth >= 600.dp
+        val isDesktop = maxWidth >= 840.dp
 
         Scaffold(
             topBar = {
@@ -238,11 +239,13 @@ fun CustomerDashboardScreen(
                     when (selectedTab) {
                         0 -> CustomerHomeTab(
                             state = state,
+                            isDesktop = isDesktop,
                             onGoToTicket = { selectedTab = 1 },
                             onCancelTicket = onCancelTicket
                         )
                         1 -> CustomerGetTicketTab(
                             state = state,
+                            isDesktop = isDesktop,
                             onSelectBranch = onSelectBranch,
                             onSelectService = onSelectService,
                             onSelectPriority = onSelectPriority,
@@ -275,6 +278,7 @@ fun CustomerDashboardScreen(
 @Composable
 private fun CustomerHomeTab(
     state: CustomerDashboardState,
+    isDesktop: Boolean,
     onGoToTicket: () -> Unit,
     onCancelTicket: (Long) -> Unit
 ) {
@@ -285,17 +289,13 @@ private fun CustomerHomeTab(
     val waitingCount = branchTickets.count { it.status == TicketStatus.WAITING.name }
     val openCounters = state.counters.count { it.branchId == activeBranch?.id && it.status != "CLOSED" }
 
-    LazyColumn(
-        contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
-        modifier = Modifier.fillMaxSize()
-    ) {
-        if (activeTicket != null) {
-            val svcName = state.services.firstOrNull { it.id == activeTicket.serviceId }?.name ?: "Banking Service"
-            val counterLabel = activeTicket.assignedCounterId?.let { cid ->
-                state.counters.firstOrNull { it.id == cid }?.label
-            }
-            item {
+    val leftColumn: @Composable () -> Unit = {
+        Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            if (activeTicket != null) {
+                val svcName = state.services.firstOrNull { it.id == activeTicket.serviceId }?.name ?: "Banking Service"
+                val counterLabel = activeTicket.assignedCounterId?.let { cid ->
+                    state.counters.firstOrNull { it.id == cid }?.label
+                }
                 DigitalTicketPass(
                     ticketNumber = activeTicket.ticketNumber,
                     branchName = activeBranch?.name ?: "Branch",
@@ -334,9 +334,7 @@ private fun CustomerHomeTab(
                         }
                     }
                 )
-            }
-        } else {
-            item {
+            } else {
                 Surface(
                     shape = RoundedCornerShape(20.dp),
                     color = NavyPrimary,
@@ -368,10 +366,7 @@ private fun CustomerHomeTab(
                     }
                 }
             }
-        }
 
-        // Branch Snapshot KPIs
-        item {
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
                 KpiMetricCard(
                     title = "Waiting Now",
@@ -391,112 +386,130 @@ private fun CustomerHomeTab(
                 )
             }
         }
+    }
 
-        // Currently Serving Live Board
-        item {
+    val rightColumn: @Composable () -> Unit = {
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(
                 text = "Currently Serving — ${activeBranch?.name ?: "Branch"}",
                 style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.onBackground
             )
-        }
-        if (servingTickets.isEmpty()) {
-            item {
+            if (servingTickets.isEmpty()) {
                 EmptyStateCard(
                     title = "Counters Ready",
                     message = "No ticket is actively being served right now. Next call appears here live.",
                     icon = Icons.Rounded.AccountBalance
                 )
-            }
-        } else {
-            items(servingTickets, key = { it.id }) { t ->
-                val svc = state.services.firstOrNull { it.id == t.serviceId }?.name ?: "Service"
-                val ctr = state.counters.firstOrNull { it.id == t.assignedCounterId }?.label ?: "Counter"
-                Surface(
-                    shape = RoundedCornerShape(16.dp),
-                    color = Color.White,
-                    border = BorderStroke(1.dp, SlateBorder),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.padding(14.dp)
+            } else {
+                servingTickets.forEach { t ->
+                    val svc = state.services.firstOrNull { it.id == t.serviceId }?.name ?: "Service"
+                    val ctr = state.counters.firstOrNull { it.id == t.assignedCounterId }?.label ?: "Counter"
+                    Surface(
+                        shape = RoundedCornerShape(16.dp),
+                        color = Color.White,
+                        border = BorderStroke(1.dp, SlateBorder),
+                        modifier = Modifier.fillMaxWidth()
                     ) {
-                        Box(
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(10.dp))
-                                .background(EmeraldSoft)
-                                .padding(horizontal = 12.dp, vertical = 8.dp)
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.padding(14.dp)
                         ) {
-                            Text(
-                                text = t.ticketNumber,
-                                fontFamily = MonoFontFamily,
-                                fontWeight = FontWeight.Bold,
-                                color = EmeraldAccent,
-                                fontSize = 16.sp
-                            )
+                            Box(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .background(EmeraldSoft)
+                                    .padding(horizontal = 12.dp, vertical = 8.dp)
+                            ) {
+                                Text(
+                                    text = t.ticketNumber,
+                                    fontFamily = MonoFontFamily,
+                                    fontWeight = FontWeight.Bold,
+                                    color = EmeraldAccent,
+                                    fontSize = 16.sp
+                                )
+                            }
+                            Spacer(Modifier.width(12.dp))
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(text = svc, style = MaterialTheme.typography.titleSmall, color = NavyPrimary)
+                                Text(text = ctr, style = MaterialTheme.typography.bodySmall, color = SlateSubtle)
+                            }
+                            StatusPill(status = TicketStatus.fromName(t.status))
                         }
-                        Spacer(Modifier.width(12.dp))
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(text = svc, style = MaterialTheme.typography.titleSmall, color = NavyPrimary)
-                            Text(text = ctr, style = MaterialTheme.typography.bodySmall, color = SlateSubtle)
-                        }
-                        StatusPill(status = TicketStatus.fromName(t.status))
                     }
                 }
             }
-        }
 
-        // Next in Queue preview
-        if (state.orderedBranchQueue.isNotEmpty()) {
-            item {
+            if (state.orderedBranchQueue.isNotEmpty()) {
+                Spacer(Modifier.height(4.dp))
                 Text(
                     text = "Upcoming Queue Order",
                     style = MaterialTheme.typography.titleMedium,
                     color = MaterialTheme.colorScheme.onBackground
                 )
-            }
-            items(state.orderedBranchQueue.take(5), key = { it.ticket.id }) { entry ->
-                val svc = state.services.firstOrNull { it.id == entry.ticket.serviceId }?.name ?: "Service"
-                Surface(
-                    shape = RoundedCornerShape(14.dp),
-                    color = Color.White,
-                    border = BorderStroke(1.dp, SlateBorder),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.padding(12.dp)
+                state.orderedBranchQueue.take(6).forEach { entry ->
+                    val svc = state.services.firstOrNull { it.id == entry.ticket.serviceId }?.name ?: "Service"
+                    Surface(
+                        shape = RoundedCornerShape(14.dp),
+                        color = Color.White,
+                        border = BorderStroke(1.dp, SlateBorder),
+                        modifier = Modifier.fillMaxWidth()
                     ) {
-                        Text(
-                            text = "#${entry.position}",
-                            fontFamily = MonoFontFamily,
-                            fontWeight = FontWeight.Bold,
-                            color = SlateSubtle,
-                            modifier = Modifier.width(34.dp)
-                        )
-                        Column(modifier = Modifier.weight(1f)) {
-                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                Text(
-                                    text = entry.ticket.ticketNumber,
-                                    fontFamily = MonoFontFamily,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = NavyPrimary
-                                )
-                                PriorityBadge(PriorityType.fromName(entry.ticket.priorityType))
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.padding(12.dp)
+                        ) {
+                            Text(
+                                text = "#${entry.position}",
+                                fontFamily = MonoFontFamily,
+                                fontWeight = FontWeight.Bold,
+                                color = SlateSubtle,
+                                modifier = Modifier.width(34.dp)
+                            )
+                            Column(modifier = Modifier.weight(1f)) {
+                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    Text(
+                                        text = entry.ticket.ticketNumber,
+                                        fontFamily = MonoFontFamily,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = NavyPrimary
+                                    )
+                                    PriorityBadge(PriorityType.fromName(entry.ticket.priorityType))
+                                }
+                                Text(text = svc, style = MaterialTheme.typography.bodySmall, color = SlateSubtle)
                             }
-                            Text(text = svc, style = MaterialTheme.typography.bodySmall, color = SlateSubtle)
+                            Text(
+                                text = "~${entry.estimatedWaitMinutes}m",
+                                fontFamily = MonoFontFamily,
+                                fontSize = 13.sp,
+                                color = EmeraldAccent,
+                                fontWeight = FontWeight.SemiBold
+                            )
                         }
-                        Text(
-                            text = "~${entry.estimatedWaitMinutes}m",
-                            fontFamily = MonoFontFamily,
-                            fontSize = 13.sp,
-                            color = EmeraldAccent,
-                            fontWeight = FontWeight.SemiBold
-                        )
                     }
                 }
             }
+        }
+    }
+
+    LazyColumn(
+        contentPadding = PaddingValues(if (isDesktop) 24.dp else 16.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
+        modifier = Modifier.fillMaxSize()
+    ) {
+        if (isDesktop) {
+            item {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(20.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Box(modifier = Modifier.weight(1.05f)) { leftColumn() }
+                    Box(modifier = Modifier.weight(0.95f)) { rightColumn() }
+                }
+            }
+        } else {
+            item { leftColumn() }
+            item { rightColumn() }
         }
     }
 }
@@ -504,6 +517,7 @@ private fun CustomerHomeTab(
 @Composable
 private fun CustomerGetTicketTab(
     state: CustomerDashboardState,
+    isDesktop: Boolean,
     onSelectBranch: (Long) -> Unit,
     onSelectService: (Long) -> Unit,
     onSelectPriority: (PriorityType) -> Unit,
@@ -513,19 +527,16 @@ private fun CustomerGetTicketTab(
     val activeBranches = state.branches.filter { it.isActive }
     val activeServices = state.services.filter { it.isActive }
     val enabledPolicies = state.policies.filter { it.isEnabled }.associateBy { it.priorityType }
+    val selectedBranch = activeBranches.firstOrNull { it.id == state.selectedBranchId }
+    val selectedService = activeServices.firstOrNull { it.id == state.selectedServiceId }
 
-    LazyColumn(
-        contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
-        modifier = Modifier.fillMaxSize()
-    ) {
-        item {
+    val selectionPane: @Composable () -> Unit = {
+        Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
             Text(
                 text = "1. Select Branch",
                 style = MaterialTheme.typography.titleMedium,
                 color = NavyPrimary
             )
-            Spacer(Modifier.height(8.dp))
             LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 items(activeBranches, key = { it.id }) { branch ->
                     val selected = branch.id == state.selectedBranchId
@@ -556,117 +567,159 @@ private fun CustomerGetTicketTab(
                     }
                 }
             }
-        }
 
-        item {
             Text(
                 text = "2. Choose Banking Service",
                 style = MaterialTheme.typography.titleMedium,
                 color = NavyPrimary
             )
-        }
-        items(activeServices, key = { it.id }) { svc ->
-            val selected = svc.id == state.selectedServiceId
-            val waitingForSvc = state.allTickets.count {
-                it.branchId == state.selectedBranchId && it.serviceId == svc.id && it.status == TicketStatus.WAITING.name
-            }
-            Surface(
-                shape = RoundedCornerShape(14.dp),
-                color = if (selected) EmeraldSoft else Color.White,
-                border = BorderStroke(1.5.dp, if (selected) EmeraldAccent else SlateBorder),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(14.dp))
-                    .clickable { onSelectService(svc.id) }
-                    .testTag("service_option_${svc.code.lowercase()}")
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.padding(14.dp)
+            activeServices.forEach { svc ->
+                val selected = svc.id == state.selectedServiceId
+                val waitingForSvc = state.allTickets.count {
+                    it.branchId == state.selectedBranchId && it.serviceId == svc.id && it.status == TicketStatus.WAITING.name
+                }
+                Surface(
+                    shape = RoundedCornerShape(14.dp),
+                    color = if (selected) EmeraldSoft else Color.White,
+                    border = BorderStroke(1.5.dp, if (selected) EmeraldAccent else SlateBorder),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(14.dp))
+                        .clickable { onSelectService(svc.id) }
+                        .testTag("service_option_${svc.code.lowercase()}")
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .size(40.dp)
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(if (selected) EmeraldAccent else Color(0xFFEAF0F7)),
-                        contentAlignment = Alignment.Center
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.padding(14.dp)
                     ) {
-                        Icon(
-                            imageVector = serviceIconFor(svc.iconKey),
-                            contentDescription = svc.name,
-                            tint = if (selected) Color.White else NavyPrimary,
-                            modifier = Modifier.size(21.dp)
-                        )
-                    }
-                    Spacer(Modifier.width(12.dp))
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(text = svc.name, style = MaterialTheme.typography.titleSmall, color = NavyPrimary)
-                        Text(text = svc.description, style = MaterialTheme.typography.bodySmall, color = SlateSubtle, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    }
-                    Spacer(Modifier.width(8.dp))
-                    Column(horizontalAlignment = Alignment.End) {
-                        Text(
-                            text = "${svc.avgDurationMinutes}m avg",
-                            fontFamily = MonoFontFamily,
-                            fontSize = 11.sp,
-                            color = NavyPrimary,
-                            fontWeight = FontWeight.SemiBold
-                        )
-                        Text(
-                            text = "$waitingForSvc waiting",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = SlateMuted
-                        )
+                        Box(
+                            modifier = Modifier
+                                .size(40.dp)
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(if (selected) EmeraldAccent else Color(0xFFEAF0F7)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = serviceIconFor(svc.iconKey),
+                                contentDescription = svc.name,
+                                tint = if (selected) Color.White else NavyPrimary,
+                                modifier = Modifier.size(21.dp)
+                            )
+                        }
+                        Spacer(Modifier.width(12.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(text = svc.name, style = MaterialTheme.typography.titleSmall, color = NavyPrimary)
+                            Text(text = svc.description, style = MaterialTheme.typography.bodySmall, color = SlateSubtle, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
+                        Spacer(Modifier.width(8.dp))
+                        Column(horizontalAlignment = Alignment.End) {
+                            Text(
+                                text = "${svc.avgDurationMinutes}m avg",
+                                fontFamily = MonoFontFamily,
+                                fontSize = 11.sp,
+                                color = NavyPrimary,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                            Text(
+                                text = "$waitingForSvc waiting",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = SlateMuted
+                            )
+                        }
                     }
                 }
             }
         }
+    }
 
-        item {
-            Text(
-                text = "3. Priority Eligibility (Optional)",
-                style = MaterialTheme.typography.titleMedium,
-                color = NavyPrimary
-            )
-            Spacer(Modifier.height(8.dp))
-            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                val options = PriorityType.entries.filter { it == PriorityType.NORMAL || enabledPolicies.containsKey(it.name) }
-                items(options, key = { it.name }) { p ->
-                    FilterChip(
-                        selected = state.selectedPriority == p,
-                        onClick = { onSelectPriority(p) },
-                        label = { Text(p.label) },
-                        modifier = Modifier.height(48.dp)
-                    )
-                }
-            }
-        }
-
-        item {
-            OutlinedTextField(
-                value = notes,
-                onValueChange = { notes = it },
-                label = { Text("Request Note (Optional, no PINs/secrets)") },
-                shape = RoundedCornerShape(12.dp),
-                modifier = Modifier.fillMaxWidth().testTag("ticket_notes_input")
-            )
-            Spacer(Modifier.height(14.dp))
-            Button(
-                onClick = {
-                    onGenerateTicket(notes)
-                    notes = ""
-                },
-                shape = RoundedCornerShape(14.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = NavyPrimary),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(54.dp)
-                    .testTag("generate_ticket_submit_btn")
+    val confirmPane: @Composable () -> Unit = {
+        Surface(
+            shape = RoundedCornerShape(18.dp),
+            color = Color.White,
+            border = BorderStroke(1.dp, SlateBorder),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Column(
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+                modifier = Modifier.padding(18.dp)
             ) {
-                Icon(Icons.Rounded.ConfirmationNumber, null, modifier = Modifier.size(20.dp))
-                Spacer(Modifier.width(8.dp))
-                Text("Generate Digital Queue Ticket", style = MaterialTheme.typography.titleMedium)
+                Text(
+                    text = "3. Priority & Confirmation",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = NavyPrimary
+                )
+                if (isDesktop && selectedBranch != null && selectedService != null) {
+                    Surface(
+                        shape = RoundedCornerShape(12.dp),
+                        color = EmeraldSoft,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(modifier = Modifier.padding(12.dp)) {
+                            Text(selectedBranch.name, style = MaterialTheme.typography.labelLarge, color = NavyPrimary)
+                            Text(
+                                "${selectedService.name} (${selectedService.code}) • ~${selectedService.avgDurationMinutes}m avg",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = SlateSubtle
+                            )
+                        }
+                    }
+                }
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    val options = PriorityType.entries.filter { it == PriorityType.NORMAL || enabledPolicies.containsKey(it.name) }
+                    items(options, key = { it.name }) { p ->
+                        FilterChip(
+                            selected = state.selectedPriority == p,
+                            onClick = { onSelectPriority(p) },
+                            label = { Text(p.label) },
+                            modifier = Modifier.height(48.dp)
+                        )
+                    }
+                }
+                OutlinedTextField(
+                    value = notes,
+                    onValueChange = { notes = it },
+                    label = { Text("Request Note (Optional, no PINs/secrets)") },
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier.fillMaxWidth().testTag("ticket_notes_input")
+                )
+                Button(
+                    onClick = {
+                        onGenerateTicket(notes)
+                        notes = ""
+                    },
+                    shape = RoundedCornerShape(14.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = NavyPrimary),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(54.dp)
+                        .testTag("generate_ticket_submit_btn")
+                ) {
+                    Icon(Icons.Rounded.ConfirmationNumber, null, modifier = Modifier.size(20.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text("Generate Digital Queue Ticket", style = MaterialTheme.typography.titleMedium)
+                }
             }
+        }
+    }
+
+    LazyColumn(
+        contentPadding = PaddingValues(if (isDesktop) 24.dp else 16.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
+        modifier = Modifier.fillMaxSize()
+    ) {
+        if (isDesktop) {
+            item {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(20.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Box(modifier = Modifier.weight(1.2f)) { selectionPane() }
+                    Box(modifier = Modifier.weight(0.8f)) { confirmPane() }
+                }
+            }
+        } else {
+            item { selectionPane() }
+            item { confirmPane() }
         }
     }
 }

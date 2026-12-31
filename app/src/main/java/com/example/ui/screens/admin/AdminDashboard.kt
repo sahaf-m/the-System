@@ -113,6 +113,7 @@ fun AdminDashboardScreen(
 
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
         val useRail = maxWidth >= 600.dp
+        val isDesktop = maxWidth >= 840.dp
 
         Scaffold(
             topBar = {
@@ -193,7 +194,7 @@ fun AdminDashboardScreen(
                         modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
                     )
                     when (selectedTab) {
-                        0 -> AdminOverviewTab(state = state, onOpenComplaints = { selectedTab = 3 })
+                        0 -> AdminOverviewTab(state = state, isDesktop = isDesktop, onOpenComplaints = { selectedTab = 3 })
                         1 -> AdminManageTab(
                             state = state,
                             onAddBranch = onAddBranch,
@@ -206,6 +207,7 @@ fun AdminDashboardScreen(
                         )
                         2 -> AdminAnalyticsTab(
                             state = state,
+                            isDesktop = isDesktop,
                             onSetPeriod = onSetPeriod,
                             buildExportText = buildExportText
                         )
@@ -224,51 +226,35 @@ fun AdminDashboardScreen(
 @Composable
 private fun AdminOverviewTab(
     state: AdminDashboardState,
+    isDesktop: Boolean,
     onOpenComplaints: () -> Unit
 ) {
     LazyColumn(
-        contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        contentPadding = PaddingValues(if (isDesktop) 24.dp else 16.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
         modifier = Modifier.fillMaxSize()
     ) {
-        item {
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-                KpiMetricCard(
-                    title = "Customers",
-                    value = "${state.customerCount}",
-                    subtitle = "Registered",
-                    icon = Icons.Rounded.People,
-                    accentColor = NavyPrimary,
-                    modifier = Modifier.weight(1f)
-                )
-                KpiMetricCard(
-                    title = "Active Queue",
-                    value = "${state.activeTicketsCount}",
-                    subtitle = "${state.servingNowCount} serving now",
-                    icon = Icons.Rounded.ConfirmationNumber,
-                    accentColor = SkyInfo,
-                    modifier = Modifier.weight(1f)
-                )
+        if (isDesktop) {
+            item {
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
+                    KpiMetricCard("Customers", "${state.customerCount}", "Registered", Icons.Rounded.People, NavyPrimary, Modifier.weight(1f))
+                    KpiMetricCard("Active Queue", "${state.activeTicketsCount}", "${state.servingNowCount} serving now", Icons.Rounded.ConfirmationNumber, SkyInfo, Modifier.weight(1f))
+                    KpiMetricCard("Avg Wait", "${"%.1f".format(state.avgWaitMinutes)}m", "${state.reportPeriod.label} window", Icons.Rounded.Timer, EmeraldAccent, Modifier.weight(1f))
+                    KpiMetricCard("Tellers", "${state.availableTellersCount}/${state.employees.size}", "${state.busyTellersCount} busy", Icons.Rounded.SupportAgent, AmberWarn, Modifier.weight(1f))
+                }
             }
-        }
-        item {
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-                KpiMetricCard(
-                    title = "Avg Wait",
-                    value = "${"%.1f".format(state.avgWaitMinutes)}m",
-                    subtitle = "${state.reportPeriod.label} window",
-                    icon = Icons.Rounded.Timer,
-                    accentColor = EmeraldAccent,
-                    modifier = Modifier.weight(1f)
-                )
-                KpiMetricCard(
-                    title = "Tellers",
-                    value = "${state.availableTellersCount}/${state.employees.size}",
-                    subtitle = "${state.busyTellersCount} busy",
-                    icon = Icons.Rounded.SupportAgent,
-                    accentColor = AmberWarn,
-                    modifier = Modifier.weight(1f)
-                )
+        } else {
+            item {
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+                    KpiMetricCard("Customers", "${state.customerCount}", "Registered", Icons.Rounded.People, NavyPrimary, Modifier.weight(1f))
+                    KpiMetricCard("Active Queue", "${state.activeTicketsCount}", "${state.servingNowCount} serving now", Icons.Rounded.ConfirmationNumber, SkyInfo, Modifier.weight(1f))
+                }
+            }
+            item {
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+                    KpiMetricCard("Avg Wait", "${"%.1f".format(state.avgWaitMinutes)}m", "${state.reportPeriod.label} window", Icons.Rounded.Timer, EmeraldAccent, Modifier.weight(1f))
+                    KpiMetricCard("Tellers", "${state.availableTellersCount}/${state.employees.size}", "${state.busyTellersCount} busy", Icons.Rounded.SupportAgent, AmberWarn, Modifier.weight(1f))
+                }
             }
         }
 
@@ -300,43 +286,34 @@ private fun AdminOverviewTab(
             }
         }
 
-        item {
-            Text("Branch Performance Snapshot", style = MaterialTheme.typography.titleMedium, color = NavyPrimary)
-        }
-        items(state.branchBreakdown, key = { it.branchId }) { br ->
-            Surface(
-                shape = RoundedCornerShape(16.dp),
-                color = Color.White,
-                border = BorderStroke(1.dp, SlateBorder),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(14.dp)) {
-                    Icon(Icons.Rounded.AccountBalance, null, tint = NavyPrimary, modifier = Modifier.size(24.dp))
-                    Spacer(Modifier.width(12.dp))
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(br.branchName, style = MaterialTheme.typography.titleSmall, color = NavyPrimary)
-                        Text("${br.openCounters} open counters", style = MaterialTheme.typography.bodySmall, color = SlateSubtle)
-                    }
-                    Column(horizontalAlignment = Alignment.End) {
-                        Text(
-                            "${br.activeWaiting} wait",
-                            fontFamily = MonoFontFamily,
-                            fontWeight = FontWeight.Bold,
-                            color = SkyInfo,
-                            fontSize = 13.sp
-                        )
-                        Text(
-                            "${br.completedCount} done",
-                            fontFamily = MonoFontFamily,
-                            color = EmeraldAccent,
-                            fontSize = 12.sp
-                        )
+        val branchPanel: @Composable () -> Unit = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text("Branch Performance Snapshot", style = MaterialTheme.typography.titleMedium, color = NavyPrimary)
+                state.branchBreakdown.forEach { br ->
+                    Surface(
+                        shape = RoundedCornerShape(16.dp),
+                        color = Color.White,
+                        border = BorderStroke(1.dp, SlateBorder),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(14.dp)) {
+                            Icon(Icons.Rounded.AccountBalance, null, tint = NavyPrimary, modifier = Modifier.size(24.dp))
+                            Spacer(Modifier.width(12.dp))
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(br.branchName, style = MaterialTheme.typography.titleSmall, color = NavyPrimary)
+                                Text("${br.openCounters} open counters", style = MaterialTheme.typography.bodySmall, color = SlateSubtle)
+                            }
+                            Column(horizontalAlignment = Alignment.End) {
+                                Text("${br.activeWaiting} wait", fontFamily = MonoFontFamily, fontWeight = FontWeight.Bold, color = SkyInfo, fontSize = 13.sp)
+                                Text("${br.completedCount} done", fontFamily = MonoFontFamily, color = EmeraldAccent, fontSize = 12.sp)
+                            }
+                        }
                     }
                 }
             }
         }
 
-        item {
+        val volumePanel: @Composable () -> Unit = {
             Surface(
                 shape = RoundedCornerShape(16.dp),
                 color = Color.White,
@@ -350,23 +327,43 @@ private fun AdminOverviewTab(
                 }
             }
         }
+
+        if (isDesktop) {
+            item {
+                Row(horizontalArrangement = Arrangement.spacedBy(16.dp), modifier = Modifier.fillMaxWidth()) {
+                    Column(modifier = Modifier.weight(1f)) { branchPanel() }
+                    Column(modifier = Modifier.weight(1f)) {
+                        Spacer(Modifier.height(30.dp))
+                        volumePanel()
+                    }
+                }
+            }
+        } else {
+            item { branchPanel() }
+            item { volumePanel() }
+        }
     }
 }
 
 @Composable
 private fun AdminAnalyticsTab(
     state: AdminDashboardState,
+    isDesktop: Boolean,
     onSetPeriod: (ReportPeriod) -> Unit,
     buildExportText: () -> String
 ) {
     val context = LocalContext.current
     LazyColumn(
-        contentPadding = PaddingValues(16.dp),
+        contentPadding = PaddingValues(if (isDesktop) 24.dp else 16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
         modifier = Modifier.fillMaxSize()
     ) {
         item {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.fillMaxWidth()
+            ) {
                 ReportPeriod.entries.forEach { p ->
                     FilterChip(
                         selected = state.reportPeriod == p,
@@ -375,29 +372,36 @@ private fun AdminAnalyticsTab(
                         modifier = Modifier.height(48.dp)
                     )
                 }
+                if (isDesktop) {
+                    Spacer(Modifier.weight(1f))
+                    Button(
+                        onClick = {
+                            val shareIntent = Intent(Intent.ACTION_SEND).apply {
+                                type = "text/plain"
+                                putExtra(Intent.EXTRA_SUBJECT, "TrustQueue ${state.reportPeriod.label} Report")
+                                putExtra(Intent.EXTRA_TEXT, buildExportText())
+                            }
+                            context.startActivity(Intent.createChooser(shareIntent, "Share Report"))
+                        },
+                        shape = RoundedCornerShape(12.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = NavyPrimary),
+                        modifier = Modifier.height(48.dp).testTag("export_report_btn")
+                    ) {
+                        Icon(Icons.Rounded.Share, null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text("Export ${state.reportPeriod.label} Summary")
+                    }
+                }
             }
         }
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-                KpiMetricCard(
-                    title = "Issued",
-                    value = "${state.periodTicketCount}",
-                    subtitle = state.reportPeriod.label,
-                    icon = Icons.Rounded.ConfirmationNumber,
-                    accentColor = NavyPrimary,
-                    modifier = Modifier.weight(1f)
-                )
-                KpiMetricCard(
-                    title = "Completed",
-                    value = "${state.periodCompletedCount}",
-                    subtitle = "Avg ${"%.1f".format(state.avgWaitMinutes)}m wait",
-                    icon = Icons.Rounded.Analytics,
-                    accentColor = EmeraldAccent,
-                    modifier = Modifier.weight(1f)
-                )
+                KpiMetricCard("Issued", "${state.periodTicketCount}", state.reportPeriod.label, Icons.Rounded.ConfirmationNumber, NavyPrimary, Modifier.weight(1f))
+                KpiMetricCard("Completed", "${state.periodCompletedCount}", "Avg ${"%.1f".format(state.avgWaitMinutes)}m wait", Icons.Rounded.Analytics, EmeraldAccent, Modifier.weight(1f))
             }
         }
-        item {
+
+        val donutCard: @Composable () -> Unit = {
             Surface(
                 shape = RoundedCornerShape(16.dp),
                 color = Color.White,
@@ -414,7 +418,8 @@ private fun AdminAnalyticsTab(
                 }
             }
         }
-        item {
+
+        val servicesCard: @Composable () -> Unit = {
             Surface(
                 shape = RoundedCornerShape(16.dp),
                 color = Color.White,
@@ -428,23 +433,35 @@ private fun AdminAnalyticsTab(
                 }
             }
         }
-        item {
-            Button(
-                onClick = {
-                    val shareIntent = Intent(Intent.ACTION_SEND).apply {
-                        type = "text/plain"
-                        putExtra(Intent.EXTRA_SUBJECT, "TrustQueue ${state.reportPeriod.label} Report")
-                        putExtra(Intent.EXTRA_TEXT, buildExportText())
-                    }
-                    context.startActivity(Intent.createChooser(shareIntent, "Share Report"))
-                },
-                shape = RoundedCornerShape(14.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = NavyPrimary),
-                modifier = Modifier.fillMaxWidth().height(50.dp).testTag("export_report_btn")
-            ) {
-                Icon(Icons.Rounded.Share, null, modifier = Modifier.size(18.dp))
-                Spacer(Modifier.width(8.dp))
-                Text("Export ${state.reportPeriod.label} Summary")
+
+        if (isDesktop) {
+            item {
+                Row(horizontalArrangement = Arrangement.spacedBy(16.dp), modifier = Modifier.fillMaxWidth()) {
+                    Column(modifier = Modifier.weight(0.9f)) { donutCard() }
+                    Column(modifier = Modifier.weight(1.1f)) { servicesCard() }
+                }
+            }
+        } else {
+            item { donutCard() }
+            item { servicesCard() }
+            item {
+                Button(
+                    onClick = {
+                        val shareIntent = Intent(Intent.ACTION_SEND).apply {
+                            type = "text/plain"
+                            putExtra(Intent.EXTRA_SUBJECT, "TrustQueue ${state.reportPeriod.label} Report")
+                            putExtra(Intent.EXTRA_TEXT, buildExportText())
+                        }
+                        context.startActivity(Intent.createChooser(shareIntent, "Share Report"))
+                    },
+                    shape = RoundedCornerShape(14.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = NavyPrimary),
+                    modifier = Modifier.fillMaxWidth().height(50.dp).testTag("export_report_btn")
+                ) {
+                    Icon(Icons.Rounded.Share, null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text("Export ${state.reportPeriod.label} Summary")
+                }
             }
         }
     }

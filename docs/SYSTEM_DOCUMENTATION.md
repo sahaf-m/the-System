@@ -94,7 +94,8 @@ erDiagram
 | Teller | `james.okafor@trustbank.example` | `Teller123!` |
 | Admin | `admin@trustbank.example` | `Admin123!` |
 
-## 9. Build & Run Instructions
+## 9. Build & Run Instructions (Android & Desktop)
 1. Open the project in Android Studio (AGP 9.x, JDK 11+, minSdk 24).
 2. Run unit tests: `./gradlew :app:testDebugUnitTest`.
 3. Build debug APK: `./gradlew :app:assembleDebug`.
+4. **Desktop & ChromeOS support**: `TrustQueue` includes `resizeableActivity="true"`, optional touchscreen declaration, keyboard `Enter`/`Tab` form submission, a `NavigationRail` at `>= 600.dp`, and full two-pane / 4-column desktop workspaces at `>= 840.dp` (run on ChromeOS, Android Desktop Mode, tablets, foldables, or the Android Studio Desktop Emulator).
